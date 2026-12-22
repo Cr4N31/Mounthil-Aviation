@@ -1,110 +1,102 @@
-import { useEffect, useRef, useState } from "react";
-import HeroElement from "/assets/element-2.webp";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+} from "motion/react";
+import GlobeCanvas from "../../shared/GlobeCanvas";
+
+const STEPS = ["Europe", "Americas", "Asia"];
 
 function Hero() {
-  const planeRef = useRef(null);
-  const frameRef = useRef(null);
-  const [scale, setScale] = useState(() => {
-    if (typeof window === "undefined") return 0.82;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1
-      : 0.82;
+  const ref = useRef(null);
+  const [step, setStep] = useState(0);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end end"],
+  });
+  // The track is 620vh but the Fleet section slides over its last 100vh,
+  // so the globe story must finish after 420 of the 520 scrollable vh.
+  const p = useTransform(scrollYProgress, [0, 420 / 520], [0, 1], {
+    clamp: true,
   });
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReducedMotion) {
-      return undefined;
-    }
+  const textY = useTransform(p, [0, 0.22], [0, -90]);
+  const textOpacity = useTransform(p, [0, 0.2], [1, 0]);
+  const stepsOpacity = useTransform(p, [0.3, 0.34, 0.9, 0.94], [0, 1, 1, 0]);
+  const metaOpacity = useTransform(p, [0.92, 0.96], [0, 1]);
 
-    const updateScale = () => {
-      const plane = planeRef.current;
-      if (!plane) return;
-
-      const rect = plane.getBoundingClientRect();
-      const viewportHeight = window.innerHeight || 1;
-      const progress = Math.min(
-        Math.max((viewportHeight - rect.top) / viewportHeight, 0),
-        1,
-      );
-
-      setScale(0.82 + progress * 0.28);
-    };
-
-    const handleScroll = () => {
-      if (frameRef.current) return;
-
-      frameRef.current = window.requestAnimationFrame(() => {
-        updateScale();
-        frameRef.current = null;
-      });
-    };
-
-    frameRef.current = window.requestAnimationFrame(() => {
-      updateScale();
-      frameRef.current = null;
-    });
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-      if (frameRef.current) {
-        window.cancelAnimationFrame(frameRef.current);
-      }
-    };
-  }, []);
+  useMotionValueEvent(p, "change", (v) => {
+    const sp = (v - 0.3) / 0.64;
+    setStep(sp < 0.3 ? 0 : sp < 0.62 ? 1 : 2);
+  });
 
   return (
-    <section id="home" className="overflow-hidden bg-white">
-      <div className="mx-auto max-w-7xl px-5 pb-10 pt-14 md:px-8 md:pb-16 md:pt-20">
-        <div className="mx-auto max-w-4xl text-center">
-          <span className="mb-6 inline-flex uppercase rounded-md bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700">
-            Private aviation across Nigeria
-          </span>
+    <section
+      id="home"
+      ref={ref}
+      className="relative h-[620vh] bg-[#040814] text-[#e8eefc]"
+    >
+      <div className="sticky top-0 h-screen overflow-hidden bg-[#040814]">
+        <GlobeCanvas progress={p} />
 
-          <h1 className="mb-6 text-4xl uppercase font-semibold leading-tight text-slate-950 md:text-6xl">
-            Private jet charter, medevac and aircraft support made effortless.
+        <motion.div
+          style={{ y: textY, opacity: textOpacity }}
+          className="absolute inset-x-0 top-[19vh] px-6 text-center"
+        >
+          <h1 className="font-display text-[clamp(46px,8vw,112px)] leading-[.98]">
+            Every state,
+            <br />
+            <em className="text-[#8fb0ff]">one sky</em>
           </h1>
-
-          <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
-            Mounthill Aviation Resource Services handles discreet private jet
-            bookings, aircraft management, emergency air support, crew
-            recruitment, and aviation consultancy with a safety-first operating
-            standard.
+          <p className="mx-auto mb-7 mt-6 max-w-md text-base leading-relaxed text-[#7e8db3]">
+            Private jet charter, medevac and aircraft support across Nigeria and
+            beyond.
           </p>
-
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              to="/contact"
-              className="w-full rounded-md bg-sky-600 px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-sky-700 sm:w-auto"
+              to="#contact"
+              className="rounded-full bg-[#e8eefc] px-7 py-3.5 text-sm font-medium text-[#050b1d]"
             >
               Book a flight
             </Link>
             <Link
-              to="/services"
-              className="w-full rounded-md border border-slate-300 px-6 py-3 text-center text-sm font-semibold text-slate-950 transition-all duration-300 hover:border-sky-600 hover:text-sky-700 sm:w-auto"
+              to="#about"
+              className="rounded-full border border-[#8fb0ff]/35 px-7 py-3.5 text-sm font-medium transition-colors hover:border-[#8fb0ff]"
             >
               Explore services
             </Link>
           </div>
-        </div>
-      </div>
+        </motion.div>
 
-      <div
-        ref={planeRef}
-        className="mx-auto flex max-w-7xl justify-center px-5 pb-12 md:px-8 md:pb-20"
-      >
-        <img
-          src={HeroElement}
-          alt="Mounthill Aviation aircraft"
-          className="h-auto w-full max-w-6xl origin-center will-change-transform"
-          style={{ transform: `scale(${scale})` }}
-        />
+        <motion.ol
+          style={{ opacity: stepsOpacity }}
+          className="absolute bottom-10 left-5 grid gap-3 text-xs uppercase tracking-[.18em] md:left-10"
+        >
+          {STEPS.map((s, i) => (
+            <li
+              key={s}
+              className={`flex items-center gap-3.5 transition-colors duration-500 ${i === step ? "text-[#e8eefc]" : "text-[#7e8db3]"}`}
+            >
+              <span
+                className={`h-px bg-current transition-all duration-500 ${i === step ? "w-10" : "w-4"}`}
+              />
+              {`0${i + 1} ${s}`}
+            </li>
+          ))}
+        </motion.ol>
+
+        <motion.div
+          style={{ opacity: metaOpacity }}
+          className="absolute bottom-10 right-5 text-right text-xs uppercase tracking-[.18em] text-[#7e8db3] md:right-10"
+        >
+          <b className="block font-display text-3xl font-normal normal-case tracking-normal text-[#e8eefc] md:text-5xl">
+            36 states
+          </b>
+          3 continents, 1 home
+        </motion.div>
       </div>
     </section>
   );
